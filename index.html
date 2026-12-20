@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tally — money in, money out</title>
-<meta name="description" content="A local-first account tracker: what comes in, what goes out, when — with a running balance, repeat bills, a 30-day forecast and a safe-to-spend number.">
+<meta name="description" content="A local-first money tracker: nurse pay and extra shifts in, bills and everyday spending out — with a running balance, repeat bills, a 30-day forecast and safe-to-spend until payday.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#070B09">
 <style>
@@ -442,10 +442,10 @@ kbd{font-family:var(--mono);font-size:10px;padding:1px 5px;border:1px solid var(
 var KEY='tally.money.v1';
 var $=function(s,r){return (r||document).querySelector(s);};
 var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
-var CATS=['Groceries','Eating out','Transport','Housing','Bills','Shopping','Health','Fun','Subscriptions','Savings','Income','Other'];
-var CAT_IN=['Income','Other'];
-var CAT_OUT=['Groceries','Eating out','Transport','Housing','Bills','Shopping','Health','Fun','Subscriptions','Savings','Other'];
-var CAT_COLOR={Groceries:'#5CE0A1','Eating out':'#FFC66B',Transport:'#6FB6FF',Housing:'#B9A6FF',Bills:'#FF9E7A',Shopping:'#FF9BC2',Health:'#67D9D0',Fun:'#FFB05C',Subscriptions:'#9AA8FF',Savings:'#4FD6A8',Income:'#5CE0A1',Other:'#93A69B'};
+var CATS=['Groceries','Eating out','Transport','Housing','Bills','Shopping','Health','Fun','Subscriptions','Work','Savings','Income','Extra shifts','Other'];
+var CAT_IN=['Income','Extra shifts','Other'];
+var CAT_OUT=['Groceries','Eating out','Transport','Housing','Bills','Shopping','Health','Fun','Subscriptions','Work','Savings','Other'];
+var CAT_COLOR={Groceries:'#5CE0A1','Eating out':'#FFC66B',Transport:'#6FB6FF',Housing:'#B9A6FF',Bills:'#FF9E7A',Shopping:'#FF9BC2',Health:'#67D9D0',Fun:'#FFB05C',Subscriptions:'#9AA8FF',Work:'#7ED3C6',Savings:'#4FD6A8',Income:'#5CE0A1','Extra shifts':'#A7E8BD',Other:'#93A69B'};
 var SYM={GBP:'£',USD:'$',EUR:'€'};
 var FREQ={weekly:'Weekly',fortnightly:'Fortnightly',monthly:'Monthly',quarterly:'Every 3 months',halfyearly:'Every 6 months',yearly:'Yearly'};
 var FREQ_KEYS=['weekly','fortnightly','monthly','quarterly','halfyearly','yearly'];
@@ -498,7 +498,7 @@ function seed(){
     return isoOf(d);
   }
   var defs=[
-    ['Salary',2450,'Income',25],
+    ['Nurse pay',2450,'Income',25],
     ['Rent',-1250,'Housing',1],
     ['Internet',-32,'Bills',1],
     ['Energy',-92,'Bills',5],
@@ -506,6 +506,8 @@ function seed(){
     ['Netflix',-10.99,'Subscriptions',21],
     ['Spotify',-11.99,'Subscriptions',22],
     ['Phone',-18,'Bills',23],
+    ['Union / professional fees',-18,'Work',12],
+    ['Travel & parking for shifts',-64,'Work',18],
     ['Gym',-32,'Health',24],
     ['Savings transfer',-350,'Savings',26]
   ];
@@ -516,10 +518,10 @@ function seed(){
     while(guard++<6){back=prev(rec,back);if(back<start)break;add(back,rec.desc,rec.amount,rec.category);}
   });
   var groc=['Tesco','Sainsbury’s','Aldi','Co-op','M&S Food','Asda','Waitrose'];
-  var coffee=['Flat white','Cappuccino','Latte','Filter coffee'];
-  var eats=['Pret lunch','Pizza night','Thai takeaway','Brunch','Burger & fries','Sushi'];
-  var trans=['Tube fare','Bus fare','Uber','Train ticket','Cycle hire'];
-  var shop=['Amazon order','House bits','Uniqlo','Bookshop','Argos'];
+  var coffee=['Flat white','Cappuccino','Coffee after a night shift','Latte','Filter coffee'];
+  var eats=['Canteen lunch','Meal deal on shift','Pizza night','Thai takeaway','Brunch','Burger & fries'];
+  var trans=['Bus to work','Car parking at work','Petrol','Train ticket','Taxi home after a late shift'];
+  var shop=['Work shoes','Uniform bits','Amazon order','House bits','Bookshop','Argos'];
   var fun=['Cinema','Gig ticket','Bowling','Museum'];
   for(var d=start;d<=t;d=addDays(d,1)){
     var wd=parseISO(d).getDay(),we=wd===0||wd===6;
@@ -530,8 +532,10 @@ function seed(){
     if(r()<0.05)add(d,pick(r,shop),-between(r,12,58,2),'Shopping');
     if(r()<0.03)add(d,pick(r,fun),-between(r,8,28,2),'Fun');
   }
-  add(addDays(t,-15),'Gift · Mum',-45,'Shopping');
-  add(addDays(t,-8),'Gift · Alex',-28,'Shopping');
+  add(addDays(t,-38),'Bank shift',186,'Extra shifts');
+  add(addDays(t,-15),'Gift · Stuart',-45,'Shopping');
+  add(addDays(t,-11),'Extra shift',172,'Extra shifts');
+  add(addDays(t,-8),'Flowers for a friend',-28,'Shopping');
   return s;
 }
 function hydrate(o){
@@ -720,7 +724,7 @@ function txModal(tx,preset){
       '<label class="field"><span>Date</span><input class="inp" name="date" type="date" value="'+(tx?tx.date:t)+'"></label>'+
     '</div>'+
     '<div class="quick-dates"><button type="button" data-qdate="today">Today</button><button type="button" data-qdate="yesterday">Yesterday</button></div>'+
-    '<label class="field"><span>Description</span><input class="inp" name="desc" maxlength="120" placeholder="'+(dir==='in'?'Salary':'Tesco groceries')+'" list="descList" value="'+(tx?esc(tx.desc):'')+'" required></label>'+
+    '<label class="field"><span>Description</span><input class="inp" name="desc" maxlength="120" placeholder="'+(dir==='in'?'Nurse pay':'Tesco groceries')+'" list="descList" value="'+(tx?esc(tx.desc):'')+'" required></label>'+
     '<datalist id="descList">'+descs.map(function(d){return '<option value="'+esc(d)+'"></option>';}).join('')+'</datalist>'+
     '<label class="field"><span>Category</span><select class="inp" name="category">'+catOptions(dir==='in'?CAT_IN:CAT_OUT,cat)+'</select></label>'+
     (isNew?'<label class="field"><span>Repeat</span><select class="inp" name="repeat"><option value="">Just once</option><option value="weekly">Every week</option><option value="fortnightly">Every 2 weeks</option><option value="monthly">Every month</option></select></label>':'')+
@@ -795,7 +799,7 @@ function recModal(rec){
       '<label class="field"><span>Amount</span><input class="inp" name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" value="'+(rec?Math.abs(rec.amount).toFixed(2):'')+'" required></label>'+
       '<label class="field"><span>Next due</span><input class="inp" name="next" type="date" value="'+next+'"></label>'+
     '</div>'+
-    '<label class="field"><span>Description</span><input class="inp" name="desc" maxlength="120" placeholder="'+(dir==='in'?'Salary':'Netflix')+'" value="'+(rec?esc(rec.desc):'')+'" required></label>'+
+    '<label class="field"><span>Description</span><input class="inp" name="desc" maxlength="120" placeholder="'+(dir==='in'?'Nurse pay':'Parking for shifts')+'" value="'+(rec?esc(rec.desc):'')+'" required></label>'+
     '<div class="mrow">'+
       '<label class="field"><span>Category</span><select class="inp" name="category">'+catOptions(dir==='in'?CAT_IN:CAT_OUT,cat)+'</select></label>'+
       '<label class="field"><span>Repeats</span><select class="inp" name="freq">'+freqOpts+'</select></label>'+
@@ -957,27 +961,27 @@ function viewOverview(){
   if(low.date===t)lowNote='Lowest projected point is today — <b>'+money(low.balance)+'</b>.';
   else if(low.balance<0)lowNote='Projected to go overdrawn — down to <b>'+money(low.balance)+'</b> on <b>'+esc(lowDate)+'</b>.';
   else lowNote='Lowest projected balance <b>'+money(low.balance)+'</b> on <b>'+esc(lowDate)+'</b>.';
-  var demo=state.seeded&&!state.demoSeen?'<div class="demo-banner"><div class="db-main"><b>This is demo data</b>A realistic couple of months so you can try everything — balances, repeats and forecasts all live. Start fresh whenever you are ready; nothing leaves this browser.</div><button class="btn ghost" type="button" data-act="keep-demo">Keep demo data</button><button class="btn primary" type="button" data-act="start-fresh">Start fresh</button></div>':'';
+  var demo=state.seeded&&!state.demoSeen?'<div class="demo-banner"><div class="db-main"><b>This is demo data</b>A sample nurse’s month or two — main pay, extra shifts, bills and everyday spending, all live. Start fresh whenever you are ready; nothing leaves this browser.</div><button class="btn ghost" type="button" data-act="keep-demo">Keep demo data</button><button class="btn primary" type="button" data-act="start-fresh">Start fresh</button></div>':'';
   var idx={};state.tx.forEach(function(x,i){idx[x.id]=i;});
   var recent=state.tx.filter(function(x){return x.date<=t;}).sort(function(a,b){return a.date===b.date?idx[b.id]-idx[a.id]:b.date.localeCompare(a.date);}).slice(0,6);
   var up=state.recurring.filter(function(r){return r.active&&!isEnded(r);}).sort(function(a,b){return a.next.localeCompare(b.next);}).slice(0,5);
   var safeSub,safeMeta;
   if(safe.nextIncome){
     safeSub='After <b>'+money(safe.committed)+'</b> of scheduled bills before <b>'+esc(fmtDate(safe.until,'long'))+'</b> ('+esc(relDate(safe.until).toLowerCase())+').';
-    safeMeta='<span>Next income <b>'+esc(fmtDate(safe.until,'long'))+'</b></span><span>Committed <b>'+money(safe.committed)+'</b></span>';
+    safeMeta='<span>Next payday <b>'+esc(fmtDate(safe.until,'long'))+'</b></span><span>Committed <b>'+money(safe.committed)+'</b></span>';
   }else{
-    safeSub='After <b>'+money(safe.committed)+'</b> of scheduled bills in the next 14 days. No income is scheduled.';
-    safeMeta='<span>No income scheduled</span><span>Committed <b>'+money(safe.committed)+'</b></span>';
+    safeSub='After <b>'+money(safe.committed)+'</b> of scheduled bills in the next 14 days. No payday is scheduled.';
+    safeMeta='<span>No payday scheduled</span><span>Committed <b>'+money(safe.committed)+'</b></span>';
   }
-  if(safe.amount<0)safeSub='Scheduled bills before your next income add up to more than your balance — you are short <b>'+money(Math.abs(safe.amount))+'</b>.';
-  var h=demo+'<div class="view-head"><div><p class="eyebrow">Personal ledger</p><h1>Overview</h1><p class="sub">Every pound in and out of your account, with the balance after each move — and what the next month looks like.</p></div><div class="head-actions"><button class="btn" type="button" data-add="in">+ Money in</button><button class="btn primary" type="button" data-add="out">Add transaction</button></div></div>';
+  if(safe.amount<0)safeSub='Scheduled bills before your next payday add up to more than your balance — you are short <b>'+money(Math.abs(safe.amount))+'</b>.';
+  var h=demo+'<div class="view-head"><div><p class="eyebrow">Personal ledger</p><h1>Overview</h1><p class="sub">Payday, extra shifts, bills and everyday spending — with the balance after each move, and what’s ahead before next payday.</p></div><div class="head-actions"><button class="btn" type="button" data-add="in">+ Money in</button><button class="btn primary" type="button" data-add="out">Add transaction</button></div></div>';
   h+='<div class="hero">'+
     '<section class="card balance-card"><div class="balance-top"><span class="balance-label">Current balance</span><span class="badge">'+(state.seeded?'Demo account':esc(state.account.name))+'</span></div>'+
     '<div class="balance-num'+(bal<0?' neg':'')+'">'+money(bal)+'</div>'+
     '<div class="balance-sub">'+esc(fmtDate(t,'full'))+' · opening '+money(state.account.opening)+'</div>'+
     '<div class="bstat-row"><div class="bstat"><span class="b-lab">In this month</span><b class="pos">'+money(ms.inSum,{plus:true})+'</b></div><div class="bstat"><span class="b-lab">Out this month</span><b>'+money(ms.outSum)+'</b></div><div class="bstat"><span class="b-lab">Net</span><b class="'+(ms.net<0?'neg-t':'pos')+'">'+money(ms.net,{plus:true})+'</b></div></div>'+
     '<div class="balance-actions"><button class="btn sm" type="button" data-add="in">+ Money in</button><button class="btn sm" type="button" data-add="out">− Money out</button></div></section>'+
-    '<section class="card safe-card"><div class="card-head"><h2>Safe to spend</h2><span class="k">'+(safe.nextIncome?'until next income':'next 14 days')+'</span></div>'+
+    '<section class="card safe-card"><div class="card-head"><h2>Safe to spend</h2><span class="k">'+(safe.nextIncome?'until next payday':'next 14 days')+'</span></div>'+
     '<div class="safe-num'+(safe.amount<0?' short':'')+'">'+money(safe.amount)+'</div>'+
     '<p class="safe-sub">'+safeSub+'</p>'+
     '<div class="safe-meta">'+safeMeta+'</div></section></div>';
@@ -1037,7 +1041,7 @@ function viewUpcoming(){
   h+='<div class="grid g3" style="margin-bottom:14px">'+
     '<section class="card"><div class="card-head"><h2>Balance in 30 days</h2><span class="k">projected</span></div><div class="balance-num'+(end.balance<0?' neg':'')+'" style="font-size:clamp(26px,3.2vw,32px);margin:2px 0 3px">'+money(end.balance)+'</div><p class="hint">From '+money(fc.start)+' today, after scheduled repeats'+(state.tx.some(function(x){return x.date>t;})?' and planned transactions':'')+'.</p></section>'+
     '<section class="card"><div class="card-head"><h2>Lowest point</h2><span class="k">next 30 days</span></div><div class="balance-num'+(low.balance<0?' neg':'')+'" style="font-size:clamp(26px,3.2vw,32px);margin:2px 0 3px">'+money(low.balance)+'</div><p class="hint">'+(low.balance<0?'<span class="neg-t">Overdrawn</span> on ':'On ')+'<b>'+esc(fmtDate(low.date,'long'))+'</b>'+(low.date===t?' (today)':' ('+esc(relDate(low.date).toLowerCase())+')')+'.</p></section>'+
-    '<section class="card"><div class="card-head"><h2>Next 14 days</h2><span class="k">'+(soon.length?soon.length+' item'+(soon.length===1?'':'s'):'clear')+'</span></div><div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:2px"><div><span class="t-lab">In</span><span class="t-val pos">'+money(soonIn,{plus:true})+'</span></div><div><span class="t-lab">Out</span><span class="t-val">'+money(soonOut)+'</span></div><div><span class="t-lab">Net</span><span class="t-val '+(soonIn-soonOut<0?'neg-t':'pos')+'">'+money(soonIn-soonOut,{plus:true})+'</span></div></div><p class="hint" style="margin-top:8px">Next income: '+(ni?'<b>'+esc(fmtDate(ni,'long'))+'</b> ('+esc(relDate(ni).toLowerCase())+')':'not scheduled')+'.</p></section>'+
+    '<section class="card"><div class="card-head"><h2>Next 14 days</h2><span class="k">'+(soon.length?soon.length+' item'+(soon.length===1?'':'s'):'clear')+'</span></div><div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:2px"><div><span class="t-lab">In</span><span class="t-val pos">'+money(soonIn,{plus:true})+'</span></div><div><span class="t-lab">Out</span><span class="t-val">'+money(soonOut)+'</span></div><div><span class="t-lab">Net</span><span class="t-val '+(soonIn-soonOut<0?'neg-t':'pos')+'">'+money(soonIn-soonOut,{plus:true})+'</span></div></div><p class="hint" style="margin-top:8px">Next payday: '+(ni?'<b>'+esc(fmtDate(ni,'long'))+'</b> ('+esc(relDate(ni).toLowerCase())+')':'not scheduled')+'.</p></section>'+
     '</div>';
   if(soon.length){
     h+='<section class="card" style="margin-bottom:14px"><div class="card-head"><h2>Coming up</h2><span class="k">next 14 days</span></div><div class="day">'+soon.map(function(e){
@@ -1047,7 +1051,7 @@ function viewUpcoming(){
   }
   h+='<section class="card"><div class="card-head"><h2>Repeating items</h2><span class="k">'+active.length+' active'+(paused.length?' · '+paused.length+' paused':'')+(finished.length?' · '+finished.length+' finished':'')+'</span></div>';
   if(!state.recurring.length){
-    h+='<div class="empty">'+ico('repeat',20)+'<span>No repeating bills or income yet. Add rent, salary, subscriptions or savings — they will feed the forecast and safe-to-spend.</span><button class="btn sm primary" type="button" data-act="add-rec">Add your first schedule</button></div>';
+    h+='<div class="empty">'+ico('repeat',20)+'<span>No repeating bills or income yet. Add nurse pay, rent, union fees, shift travel or savings — they will feed the forecast and safe-to-spend.</span><button class="btn sm primary" type="button" data-act="add-rec">Add your first schedule</button></div>';
   }else{
     h+=(active.length?active.map(function(r){return recRow(r,true);}).join(''):'<p class="hint" style="padding:4px 2px 8px">Nothing active right now — add a schedule or resume a paused one.</p>')+
       (paused.length?'<div class="day-h" style="margin-top:12px"><span>Paused</span></div>'+paused.map(function(r){return recRow(r,true);}).join(''):'')+
@@ -1087,7 +1091,7 @@ function viewSettings(){
   '<section class="card" style="margin-top:14px"><div class="card-head"><h2>Your data</h2><span class="k">'+esc(counts)+'</span></div>'+
     '<div class="set-row"><div><div class="lbl">Export a backup</div><div class="hint">JSON keeps everything (account, transactions, schedules). CSV gives a spreadsheet of transactions with running balances.</div></div><div class="set-actions"><button class="btn sm" type="button" data-act="export-json">'+ico('download',13)+' JSON</button><button class="btn sm" type="button" data-act="export-csv">'+ico('download',13)+' CSV</button></div></div>'+
     '<div class="set-row"><div><div class="lbl">Import from a backup</div><div class="hint">Load a Tally JSON file. This replaces what is currently stored.</div></div><div class="set-actions"><button class="btn sm" type="button" data-act="import-json">'+ico('upload',13)+' Choose file</button></div></div>'+
-    '<div class="set-row"><div><div class="lbl">Demo data</div><div class="hint">Reload the sample account with two months of realistic spending and repeats.</div></div><div class="set-actions"><button class="btn sm ghost" type="button" data-act="load-demo">Reload demo</button></div></div>'+
+    '<div class="set-row"><div><div class="lbl">Demo data</div><div class="hint">Reload the sample account with a nurse’s pay, extra shifts, bills and everyday spending.</div></div><div class="set-actions"><button class="btn sm ghost" type="button" data-act="load-demo">Reload demo</button></div></div>'+
     '<div class="set-row"><div><div class="lbl">Erase everything</div><div class="hint">Delete all transactions and schedules and start with a blank account. This cannot be undone.</div></div><div class="set-actions"><button class="btn sm danger" type="button" data-act="erase">Erase all data</button></div></div>'+
   '</section>'+
   '<p class="hint" style="margin:16px 4px 0;text-align:center">Tally runs entirely in this browser — no account, no server, no tracking. Export a backup before clearing browser data.</p>';
@@ -1147,7 +1151,7 @@ function startFresh(){
 }
 function keepDemo(){state.demoSeen=true;save();render();toast('Demo data kept — start fresh any time in Settings');}
 function loadDemo(){
-  confirmBox({eyebrow:'Demo data',title:'Reload the sample account?',body:'This replaces your current transactions and schedules with a fresh demo account: about two months of realistic spending, bills and salary. Export a backup first if you want to keep what is here.',confirmLabel:'Load demo',onConfirm:function(){
+  confirmBox({eyebrow:'Demo data',title:'Reload the sample account?',body:'This replaces your current transactions and schedules with a fresh demo account: about two months of nurse pay, extra shifts, bills and everyday spending. Export a backup first if you want to keep what is here.',confirmLabel:'Load demo',onConfirm:function(){
     var th=state.settings.theme;state=seed();state.settings.theme=th;state.demoSeen=false;save();render();toast('Demo data loaded');
   }});
 }
@@ -1340,6 +1344,8 @@ var BILL_PRESETS=[
   {key:'water',name:'Water',cat:'Bills',day:8},
   {key:'internet',name:'Internet',cat:'Bills',day:1},
   {key:'phone',name:'Phone',cat:'Bills',day:15},
+  {key:'union',name:'Union / professional fees',cat:'Work',day:12},
+  {key:'worktravel',name:'Travel & parking for shifts',cat:'Work',day:18},
   {key:'subs',name:'Streaming & subscriptions',cat:'Subscriptions',day:15},
   {key:'gym',name:'Gym & fitness',cat:'Health',day:1},
   {key:'savings',name:'Savings transfer',cat:'Savings',day:25}
@@ -1461,11 +1467,11 @@ function suWelcomeHTML(){
   var first=su.mode==='first';
   return '<div class="setup-card"><p class="setup-eyebrow">'+(first?'First-run setup':'Setup guide')+'</p>'+
     '<h1 class="setup-title" id="setupTitle" tabindex="-1">'+(first?'Welcome to Tally':'Set up Tally again')+'</h1>'+
-    '<p class="setup-sub">'+(first?'Let’s get your account ready in about a minute. Tally asks for the few things it needs to track your money and forecast what is coming —':'Walk through your account, income and regular bills again. Everything is filled in from what you have now; change what you need and finish to update your schedules.')+'</p>'+
+    '<p class="setup-sub">'+(first?'Tally keeps payday, shifts and bills in one calm place. Let’s get your account ready in about a minute —':'Walk through your account, income and regular bills again. Everything is filled in from what you have now; change what you need and finish to update your schedules.')+'</p>'+
     '<ol class="steps">'+
       '<li><span class="n">1</span><div><b>Account</b><small>Name, currency and what is in the account right now.</small></div></li>'+
-      '<li><span class="n">2</span><div><b>Income</b><small>Your main pay or regular money in — skip it if you prefer.</small></div></li>'+
-      '<li><span class="n">3</span><div><b>Bills &amp; subscriptions</b><small>Rent, energy, streaming, savings — tick what you pay and when it is due.</small></div></li>'+
+      '<li><span class="n">2</span><div><b>Payday</b><small>Your main nurse pay — extra shifts can be added whenever they land.</small></div></li>'+
+      '<li><span class="n">3</span><div><b>Bills &amp; work costs</b><small>Home bills, union fees, shift travel, streaming and savings — tick what you pay and when it is due.</small></div></li>'+
       '<li><span class="n">4</span><div><b>Review</b><small>Check the numbers, pick a theme and finish.</small></div></li>'+
     '</ol>'+
     '<div class="su-note">'+(first?'Nothing leaves this browser. You can change any of this later, and Tally keeps working after the page is closed.':'Finishing replaces the active income and bills shown here with the values you confirm. Paused schedules, any other repeating items and all transactions stay untouched.')+'</div>'+
@@ -1489,23 +1495,23 @@ function suIncomeHTML(d){
   var inc=d.income,fopts=FREQ_KEYS.map(function(k){return '<option value="'+k+'"'+(inc.freq===k?' selected':'')+'>'+FREQ[k]+'</option>';}).join('');
   return '<div class="setup-card"><p class="setup-eyebrow">Step 2 · Income</p>'+
     '<h1 class="setup-title" id="setupTitle" tabindex="-1">Money coming in</h1>'+
-    '<p class="setup-sub">Add your main pay or pension so Tally knows when the account gets topped up. Leave the amount empty to skip this for now — you can add income any time from Upcoming.</p>'+
+    '<p class="setup-sub">Add your main nurse pay so Tally knows when payday lands. Extra or bank shifts that vary are best added as money in when they are paid, rather than forced into a regular schedule. Leave the amount empty to skip this for now.</p>'+
     '<form class="su-form" id="setupForm" novalidate autocomplete="off">'+
-      '<label class="field"><span>Income name</span><input class="inp" name="incDesc" data-sf="income.desc" maxlength="120" placeholder="Salary" value="'+esc(inc.desc)+'"></label>'+
+      '<label class="field"><span>Income name</span><input class="inp" name="incDesc" data-sf="income.desc" maxlength="120" placeholder="Nurse pay" value="'+esc(inc.desc)+'"></label>'+
       '<div class="su-grid2">'+
         '<label class="field"><span>Amount each time</span><span class="su-money"><b>'+suCurSym(d)+'</b><input class="inp" name="incAmount" data-sf="income.amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="'+esc(inc.amount)+'"></span></label>'+
         '<label class="field"><span>Repeats</span><select class="inp" name="incFreq" data-sf="income.freq">'+fopts+'</select></label>'+
       '</div>'+
       '<label class="field"><span>Next pay date</span><input class="inp" name="incNext" data-sf="income.next" type="date" value="'+esc(inc.next)+'"></label>'+
-      '<p class="hint">This is the next time the money lands. Later payments follow the repeat you choose — change it to weekly, every 2 weeks, monthly and so on. Log it when it arrives and Tally rolls it to the next date.</p>'+
+      '<p class="hint">This is your next payday. Later paydays follow the repeat you choose. Log it when it arrives and Tally rolls it to the next date.</p>'+
       '<button class="su-submit-proxy" type="submit" tabindex="-1" aria-hidden="true">Continue</button>'+
     '</form></div>';
 }
 function suBillsHTML(d){
   var sym=suCurSym(d);
   var h='<div class="setup-card"><p class="setup-eyebrow">Step 3 · Bills</p>'+
-    '<h1 class="setup-title" id="setupTitle" tabindex="-1">Bills &amp; subscriptions</h1>'+
-    '<p class="setup-sub">Switch on the regular payments you have and enter what each one costs. Use the day of the month it usually comes out — Tally works out the next date from there.</p>'+
+    '<h1 class="setup-title" id="setupTitle" tabindex="-1">Bills, work costs &amp; subscriptions</h1>'+
+    '<p class="setup-sub">Switch on the regular payments you have — including work costs like union fees and shift travel — and enter what each one costs. Use the day of the month it usually comes out — Tally works out the next date from there.</p>'+
     '<div class="bills">';
   BILL_PRESETS.forEach(function(p){
     var b=d.bills[p.key];
@@ -1560,7 +1566,7 @@ function suReviewHTML(d){
   }else{
     h+='<p class="hint">No income added — you can set up pay or other money in any time from Upcoming.</p>';
   }
-  h+='</div><div class="rv-sec"><h2>Bills &amp; subscriptions</h2>';
+  h+='</div><div class="rv-sec"><h2>Bills, work costs &amp; subscriptions</h2>';
   if(items.length){
     h+='<div class="rv-list">'+items.map(function(it){return '<div><span>'+esc(it.name)+' <small style="color:var(--faint)">· '+esc(it.sub)+'</small></span><b>−'+suMoney(it.amt,{},d)+'</b></div>';}).join('')+'</div>';
   }else{
